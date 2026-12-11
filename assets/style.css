@@ -28,8 +28,9 @@ html, body, [class*="css"] {
     color: var(--onx-text);
 }
 
-.stApp {
+html, body, .stApp {
     background-color: var(--onx-canvas);
+    overflow-x: hidden;
 }
 
 .main .block-container {
@@ -519,14 +520,149 @@ html, body, [class*="css"] {
     color: #F28A18;
 }
 
+/* Mobile-First Responsive Layout */
 @media (max-width: 768px) {
+    .main .block-container {
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
+        padding-top: 0.4rem !important;
+        padding-bottom: 1.5rem !important;
+    }
+
+    .onx-announce {
+        height: auto;
+        min-height: 36px;
+        padding: 0.42rem 0.65rem;
+        font-size: 0.66rem;
+        line-height: 1.35;
+        text-align: center;
+        flex-wrap: wrap;
+        margin-bottom: 0.5rem;
+    }
+
     .onx-hero {
-        padding: 1.5rem 1.2rem;
+        padding: 1.2rem 1rem;
+        border-radius: 16px;
+        margin-bottom: 0.9rem;
+    }
+    .onx-hero-eyebrow {
+        font-size: 0.68rem;
+        flex-wrap: wrap;
+        gap: 0.4rem;
     }
     .onx-hero h1 {
-        font-size: 2rem;
+        font-size: 1.85rem;
+        line-height: 1.06;
     }
+    .onx-hero p {
+        font-size: 0.88rem;
+        margin-bottom: 0.8rem;
+    }
+    .onx-stat-glass {
+        font-size: 0.68rem;
+        padding: 0.25rem 0.6rem;
+    }
+
+    .onx-section-head {
+        font-size: 1.5rem;
+    }
+    .onx-section-sub {
+        font-size: 0.82rem;
+        margin-bottom: 0.65rem;
+    }
+
+    /* Touch-friendly controls & prevent iOS auto-zoom */
+    .stButton > button {
+        min-height: 44px;
+        font-size: 0.86rem;
+        padding: 0.4rem 0.65rem;
+    }
+    input, textarea, select {
+        font-size: 16px !important;
+    }
+
+    /* Swipeable horizontal tabs on mobile */
+    .stTabs [data-baseweb="tab-list"] {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 0.3rem;
+    }
+    .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {
+        display: none;
+    }
+    .stTabs [data-baseweb="tab"] {
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-size: 0.8rem;
+        padding: 0.4rem 0.72rem;
+    }
+
+    /* 2-column compact mobile grids for navbar buttons, TOP CATEGORY cards, and KPIs */
+    [data-testid="stVerticalBlock"]:has(> div [data-testid="stMarkdownContainer"] .onx-mob-2col) > [data-testid="stHorizontalBlock"] {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        gap: 0.5rem !important;
+    }
+    [data-testid="stVerticalBlock"]:has(> div [data-testid="stMarkdownContainer"] .onx-mob-2col) > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+        flex: 1 1 46% !important;
+        min-width: 46% !important;
+        width: 48% !important;
+    }
+
+    /* Compact category cards on mobile */
+    .onx-cat-card {
+        padding: 0.8rem 0.55rem 0.7rem 0.55rem;
+        border-radius: 16px;
+    }
+    .onx-cat-ring {
+        width: 62px;
+        height: 62px;
+        margin-bottom: 0.45rem;
+    }
+    .onx-cat-title {
+        font-size: 0.8rem;
+        min-height: 2.05rem;
+    }
+    .onx-cat-arrow {
+        width: 26px;
+        height: 26px;
+        font-size: 0.85rem;
+        margin-top: 0.35rem;
+    }
+
+    /* Compact Cart Header & 2x2 Stepper on mobile */
     .onx-cart-header {
-        padding: 1rem;
+        padding: 0.95rem;
+        border-radius: 14px;
+    }
+    .onx-cart-h1 {
+        font-size: 1.3rem;
+    }
+    .onx-stepper {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.45rem;
+        width: 100%;
+    }
+    .onx-step-sep {
+        display: none;
+    }
+    .onx-empty-cart {
+        padding: 1.65rem 1.1rem;
+        border-radius: 18px;
+    }
+
+    .bc-kpi {
+        padding: 0.75rem 0.8rem;
+    }
+    .bc-kpi-value {
+        font-size: 1.22rem;
+    }
+    .bc-footer {
+        padding: 1.35rem 1.1rem;
+        border-radius: 14px;
     }
 }

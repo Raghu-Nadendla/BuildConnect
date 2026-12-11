@@ -61,12 +61,13 @@ def render_top_navbar() -> None:
 
         with col_nav:
             if not user:
+                st.markdown('<span class="onx-mob-2col"></span>', unsafe_allow_html=True)
                 c1, c2, c3, c4 = st.columns(4)
                 with c1:
                     if st.button("🏠 Home", key="nav_pub_home", use_container_width=True):
                         navigate_to("home")
                 with c2:
-                    if st.button("🧱 Categories", key="nav_pub_mat", use_container_width=True):
+                    if st.button("🧱 Catalog", key="nav_pub_mat", use_container_width=True):
                         st.session_state["home_tab_hint"] = "materials"
                         navigate_to("home")
                 with c3:
@@ -81,18 +82,19 @@ def render_top_navbar() -> None:
                     unread = get_unread_count(user)
                 except Exception:
                     unread = 0
+                role_label = user["role"].replace("_", " ").title()
+                st.markdown(
+                    f"<div style='padding:0.35rem 0.7rem;margin-bottom:0.35rem;background:#EEF4FF;border:1px solid #DBEAFE;border-radius:10px;font-size:0.82rem;color:#102A72;display:flex;justify-content:space-between;align-items:center;'>"
+                    f"<span><b>{html.escape(user['full_name'])}</b></span>"
+                    f"<span style='color:#D96F08;font-weight:700;'>{html.escape(role_label)}</span>"
+                    f"</div>"
+                    f"<span class='onx-mob-2col'></span>",
+                    unsafe_allow_html=True,
+                )
                 if user["role"] == "customer":
-                    c1, c2, c3, c4, c5 = st.columns([2, 1.1, 1.1, 1.4, 1])
+                    c2, c3, c4, c5 = st.columns(4)
                 else:
-                    c1, c2, c3, c4 = st.columns([2.2, 1.3, 1.5, 1])
-                with c1:
-                    role_label = user["role"].replace("_", " ").title()
-                    st.markdown(
-                        f"<div style='padding:0.45rem 0.75rem;background:#EEF4FF;border:1px solid #DBEAFE;border-radius:10px;font-size:0.84rem;color:#102A72;'>"
-                        f"<b>{html.escape(user['full_name'])}</b> · <span style='color:#D96F08;font-weight:700;'>{html.escape(role_label)}</span>"
-                        f"</div>",
-                        unsafe_allow_html=True,
-                    )
+                    c2, c4, c5 = st.columns(3)
                 with c2:
                     if st.button("🌐 Store", key="nav_auth_home", use_container_width=True):
                         navigate_to("home")
@@ -100,16 +102,11 @@ def render_top_navbar() -> None:
                     with c3:
                         if st.button("🛒 Basket", key="nav_auth_cart", use_container_width=True):
                             navigate_to("customer_cart")
-                    portal_col = c4
-                    logout_col = c5
-                else:
-                    portal_col = c3
-                    logout_col = c4
-                with portal_col:
+                with c4:
                     badge = f" ({unread})" if unread > 0 else ""
                     if st.button(f"📊 Portal{badge}", key="nav_auth_portal", type="primary", use_container_width=True):
                         navigate_to(default_page_for_role(user["role"]))
-                with logout_col:
+                with c5:
                     if st.button("🚪 Exit", key="nav_auth_logout", use_container_width=True):
                         for k in list(st.session_state.keys()):
                             del st.session_state[k]

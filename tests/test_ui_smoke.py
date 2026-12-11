@@ -50,6 +50,7 @@ def _install_st_stub(monkeypatch, st_mod, session_state: dict):
     monkeypatch.setattr(st_mod, "date_input", lambda *a, **kw: kw.get("value", date.today()), raising=False)
     monkeypatch.setattr(st_mod, "file_uploader", lambda *a, **kw: None, raising=False)
     monkeypatch.setattr(st_mod, "multiselect", lambda label, opts, **kw: kw.get("default", []), raising=False)
+    monkeypatch.setattr(st_mod, "pills", lambda label, opts, **kw: kw.get("default", list(opts)[0] if opts else None), raising=False)
     monkeypatch.setattr(st_mod, "data_editor", lambda df, **kw: df if isinstance(df, pd.DataFrame) else pd.DataFrame(df), raising=False)
 
     def _selectbox(label, options, index=0, **kw):

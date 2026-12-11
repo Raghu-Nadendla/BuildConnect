@@ -38,11 +38,11 @@ def _render_cart_header(item_count: int) -> None:
           </div>
           <div class="onx-stepper">
             <div class="onx-step onx-step-active"><span class="onx-step-num">1</span> CART</div>
-            <span style="color:#CBD5E1;">—</span>
+            <span class="onx-step-sep" style="color:#CBD5E1;">—</span>
             <div class="onx-step"><span class="onx-step-num">2</span> DELIVERY</div>
-            <span style="color:#CBD5E1;">—</span>
+            <span class="onx-step-sep" style="color:#CBD5E1;">—</span>
             <div class="onx-step"><span class="onx-step-num">3</span> PAYMENT</div>
-            <span style="color:#CBD5E1;">—</span>
+            <span class="onx-step-sep" style="color:#CBD5E1;">—</span>
             <div class="onx-step"><span class="onx-step-num">4</span> CONFIRMATION</div>
           </div>
         </div>

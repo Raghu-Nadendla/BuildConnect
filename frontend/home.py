@@ -26,48 +26,51 @@ def render_home_page() -> None:
     categories = list_categories(active_only=True)
     selected_cat_id = st.session_state.get("home_selected_cat_id")
 
-    # Search Bar Row (ONEXPO Search + Location Bar)
+    # Search Bar Row (Mobile-friendly Search + Location Filter)
     with st.container(border=True):
-        c1, c2, c3, c4 = st.columns([2.4, 1.1, 1.1, 0.9])
+        c1, c2 = st.columns([2.2, 1.2])
         with c1:
             search_q = st.text_input(
-                "Search cement, steel, sand, plywood, windows, quartz...",
-                placeholder="Search cement, steel, sand, bricks, BWP plywood, UPVC windows, RMC...",
+                "Search materials, brands & suppliers",
+                placeholder="Search cement, TMT steel, sand, plywood, windows, quartz...",
                 key="home_search_q",
             )
         with c2:
-            state_sel = st.selectbox("State", ["All", "Telangana", "Andhra Pradesh"], key="home_state_sel")
-        with c3:
             city_sel = st.selectbox(
                 "City / Hub",
                 ["All", "Hyderabad", "Guntur", "Vijayawada", "Narasaraopet"],
                 key="home_city_sel",
             )
-        with c4:
-            pin_sel = st.text_input("PIN Code", placeholder="500072", max_chars=6, key="home_pin_sel")
+        with st.expander("📍 More Location Filters (State & PIN Code)", expanded=False):
+            st.markdown('<span class="onx-mob-2col"></span>', unsafe_allow_html=True)
+            f1, f2 = st.columns(2)
+            with f1:
+                state_sel = st.selectbox("State", ["All", "Telangana", "Andhra Pradesh"], key="home_state_sel")
+            with f2:
+                pin_sel = st.text_input("PIN Code", placeholder="500072", max_chars=6, key="home_pin_sel")
 
-    # Quick Category Pill Strip (like ONEXPO sticky pill bar)
-    pill_cols = st.columns(min(8, max(2, len(categories[:7]) + 1)))
-    with pill_cols[0]:
-        if st.button(
-            "🔥 All Materials",
-            key="pill_all",
-            type="primary" if not selected_cat_id else "secondary",
-            use_container_width=True,
-        ):
-            st.session_state["home_selected_cat_id"] = None
+    # Quick Category Pill Strip (Single responsive wrapping pill widget on mobile & desktop)
+    cat_by_name = {c["name"]: c["category_id"] for c in categories}
+    pill_options = ["All Materials"] + [c["name"] for c in categories]
+    curr_pill = "All Materials"
+    if selected_cat_id:
+        for cname, cid in cat_by_name.items():
+            if cid == selected_cat_id:
+                curr_pill = cname
+                break
+
+    if hasattr(st, "pills"):
+        chosen_pill = st.pills(
+            "Quick Category Filter",
+            pill_options,
+            default=curr_pill,
+            label_visibility="collapsed",
+            key="home_quick_pills",
+        )
+        new_cat_id = cat_by_name.get(chosen_pill) if chosen_pill and chosen_pill != "All Materials" else None
+        if new_cat_id != selected_cat_id:
+            st.session_state["home_selected_cat_id"] = new_cat_id
             st.rerun()
-    for i, cat in enumerate(categories[:7], start=1):
-        with pill_cols[i]:
-            is_sel = selected_cat_id == cat["category_id"]
-            if st.button(
-                cat["name"].split(" ")[0],
-                key=f"pill_{cat['category_id']}",
-                type="primary" if is_sel else "secondary",
-                use_container_width=True,
-            ):
-                st.session_state["home_selected_cat_id"] = None if is_sel else cat["category_id"]
-                st.rerun()
 
     # Hero Section (ONEXPO Cinematic Navy Banner with Barlow Condensed + IBM Plex Mono)
     st.markdown(
@@ -95,9 +98,9 @@ def render_home_page() -> None:
         unsafe_allow_html=True,
     )
 
-    # TOP CATEGORY Section Container (ONEXPO Rounded White Showcase + Navy Gradient Cards)
+    # TOP CATEGORY Section Container (ONEXPO Rounded White Showcase + 2-Col Mobile / 5-Col Desktop)
     with st.container(border=True):
-        h_left, h_right = st.columns([4, 1])
+        h_left, h_right = st.columns([3.5, 1.5])
         with h_left:
             st.markdown(
                 """
@@ -107,36 +110,48 @@ def render_home_page() -> None:
                 unsafe_allow_html=True,
             )
         with h_right:
+            show_all = st.session_state.get("home_show_all_cats", False)
+            if len(categories) > 8:
+                tog_lbl = "Show Less" if show_all else f"View All {len(categories)}"
+                if st.button(tog_lbl, key="home_tog_cats", use_container_width=True):
+                    st.session_state["home_show_all_cats"] = not show_all
+                    st.rerun()
             if selected_cat_id and st.button("✖ Reset Filter", key="home_clear_cat", use_container_width=True):
                 st.session_state["home_selected_cat_id"] = None
                 st.rerun()
 
-        cat_cols = st.columns(5)
-        for idx, cat in enumerate(categories):
-            with cat_cols[idx % 5]:
-                is_sel = selected_cat_id == cat["category_id"]
-                card_cls = "onx-cat-card onx-cat-card-active" if is_sel else "onx-cat-card"
-                img_uri = local_image_data_uri(cat.get("image_path"))
-                img_tag = f"<img src='{img_uri}' alt='{html.escape(cat['name'])}' />" if img_uri else "🧱"
-                st.markdown(
-                    f"""
-                    <div class="{card_cls}">
-                      <div class="onx-cat-ring">{img_tag}</div>
-                      <div class="onx-cat-title">{html.escape(cat['name'])}</div>
-                      <div class="onx-cat-arrow">→</div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-                btn_lbl = "✓ Filtering" if is_sel else f"View {cat['name'].split()[0]}"
-                if st.button(
-                    btn_lbl,
-                    key=f"home_cat_{cat['category_id']}",
-                    type="primary" if is_sel else "secondary",
-                    use_container_width=True,
-                ):
-                    st.session_state["home_selected_cat_id"] = None if is_sel else cat["category_id"]
-                    st.rerun()
+        visible_cats = categories if st.session_state.get("home_show_all_cats", False) else categories[:10]
+        # Render in rows of 5 on desktop, automatically wrapping to 2-per-row on mobile via .onx-mob-2col
+        for row_start in range(0, len(visible_cats), 5):
+            row_cats = visible_cats[row_start : row_start + 5]
+            with st.container():
+                st.markdown('<span class="onx-mob-2col"></span>', unsafe_allow_html=True)
+                cat_cols = st.columns(len(row_cats))
+                for col_idx, cat in enumerate(row_cats):
+                    with cat_cols[col_idx]:
+                        is_sel = selected_cat_id == cat["category_id"]
+                        card_cls = "onx-cat-card onx-cat-card-active" if is_sel else "onx-cat-card"
+                        img_uri = local_image_data_uri(cat.get("image_path"))
+                        img_tag = f"<img src='{img_uri}' alt='{html.escape(cat['name'])}' />" if img_uri else "🧱"
+                        st.markdown(
+                            f"""
+                            <div class="{card_cls}">
+                              <div class="onx-cat-ring">{img_tag}</div>
+                              <div class="onx-cat-title">{html.escape(cat['name'])}</div>
+                              <div class="onx-cat-arrow">→</div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                        btn_lbl = "✓ Active" if is_sel else f"View"
+                        if st.button(
+                            btn_lbl,
+                            key=f"home_cat_{cat['category_id']}",
+                            type="primary" if is_sel else "secondary",
+                            use_container_width=True,
+                        ):
+                            st.session_state["home_selected_cat_id"] = None if is_sel else cat["category_id"]
+                            st.rerun()
 
     st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
 
