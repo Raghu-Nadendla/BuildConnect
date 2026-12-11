@@ -101,6 +101,13 @@ def get_db_config() -> Dict[str, Any]:
     if use_ssl:
         if ssl_ca_pem and not ssl_ca:
             ssl_ca = _materialize_ca_pem(ssl_ca_pem)
+        if not ssl_ca:
+            try:
+                import certifi
+
+                ssl_ca = certifi.where()
+            except Exception:
+                pass
         if ssl_ca:
             cfg["ssl_ca"] = ssl_ca
         cfg["ssl_disabled"] = False
