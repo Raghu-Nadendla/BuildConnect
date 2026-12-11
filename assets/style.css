@@ -1,0 +1,532 @@
+/* BuildConnect — ONEXPO-Inspired Construction Material Marketplace Design System */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --onx-brand-blue: #102A72;
+    --onx-deep-blue: #0A1F5A;
+    --onx-rich-blue: #163A8A;
+    --onx-cart-navy: #0A2E63;
+    --onx-cart-royal: #123B82;
+    --onx-orange: #F28A18;
+    --onx-deep-orange: #D96F08;
+    --onx-soft-orange: #FFF1DF;
+    --onx-soft-blue: #EAF0FF;
+    --onx-cart-tint: #EEF4FF;
+    --onx-canvas: #F7F9FC;
+    --onx-surface: #F7F8FA;
+    --onx-white: #FFFFFF;
+    --onx-border: #E6E9EF;
+    --onx-text: #182B49;
+    --onx-text-body: #24324A;
+    --onx-muted: #667085;
+    --onx-rose: #E11D48;
+    --onx-emerald: #047857;
+}
+
+html, body, [class*="css"] {
+    font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--onx-text);
+}
+
+.stApp {
+    background-color: var(--onx-canvas);
+}
+
+.main .block-container {
+    padding-top: 0.75rem;
+    padding-bottom: 2.5rem;
+    max-width: 1400px;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0A1F5A 0%, #102A72 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+[data-testid="stSidebar"] * {
+    color: #F8FAFC;
+}
+[data-testid="stSidebar"] .stButton > button {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    width: 100%;
+    text-align: left;
+    font-weight: 600;
+    padding: 0.52rem 0.9rem;
+    transition: all 0.18s ease;
+}
+[data-testid="stSidebar"] .stButton > button:hover {
+    background-color: var(--onx-orange);
+    border-color: var(--onx-orange);
+    color: #FFFFFF;
+    transform: translateX(2px);
+}
+
+/* Top Announcement Ribbon */
+.onx-announce {
+    background:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px),
+        #0A1F5A;
+    background-size: 20px 20px;
+    color: #FFFFFF;
+    height: 42px;
+    border-radius: 10px;
+    margin-bottom: 0.7rem;
+    padding: 0 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.onx-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background-color: #F28A18;
+    box-shadow: 0 0 0 4px rgba(242, 138, 24, 0.28);
+    display: inline-block;
+}
+
+/* White Top Header & Cards */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #FFFFFF;
+    border-radius: 16px !important;
+    border: 1px solid #E6E9EF !important;
+    box-shadow: 0 2px 10px rgba(16, 42, 114, 0.04);
+    transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    box-shadow: 0 10px 24px rgba(16, 42, 114, 0.08);
+}
+
+/* Cinematic ONEXPO Hero Banner */
+.onx-hero {
+    background:
+        radial-gradient(circle at 86% 24%, rgba(242, 138, 24, 0.30) 0%, transparent 44%),
+        linear-gradient(105deg, rgba(5, 17, 48, 0.96) 0%, rgba(10, 31, 90, 0.90) 56%, rgba(16, 42, 114, 0.84) 100%);
+    color: #FFFFFF;
+    padding: 2.5rem 2.4rem;
+    border-radius: 22px;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 16px 38px rgba(10, 31, 90, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.onx-hero-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    color: #F28A18;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 0.7rem;
+}
+.onx-hero-rule {
+    display: inline-block;
+    width: 34px;
+    height: 3px;
+    background: #F28A18;
+    border-radius: 2px;
+}
+.onx-hero-counter {
+    background: rgba(242, 138, 24, 0.18);
+    border: 1px solid rgba(242, 138, 24, 0.55);
+    color: #F28A18;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+}
+.onx-hero h1 {
+    font-family: 'Barlow Condensed', 'IBM Plex Sans', sans-serif;
+    font-size: 3.1rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 1.03;
+    letter-spacing: 0.01em;
+    color: #FFFFFF;
+    margin: 0 0 0.75rem 0;
+}
+.onx-hero p {
+    font-size: 1.02rem;
+    color: #DCE4F5;
+    max-width: 720px;
+    line-height: 1.55;
+    margin-bottom: 1.15rem;
+}
+.onx-hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+.onx-stat-glass {
+    background: rgba(255, 255, 255, 0.13);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 0.35rem 0.9rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #FFFFFF;
+}
+
+/* Condensed Section Headings */
+.onx-section-head {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2.05rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #102A72;
+    letter-spacing: 0.015em;
+    margin: 0.15rem 0 0.1rem 0;
+}
+.onx-section-sub {
+    color: #667085;
+    font-size: 0.92rem;
+    margin-bottom: 0.9rem;
+}
+
+/* TOP CATEGORY Royal Navy Gradient Cards */
+.onx-cat-card {
+    background: linear-gradient(180deg, #102A72 0%, #0A1F5A 100%);
+    border-radius: 22px;
+    padding: 1.25rem 0.9rem 1.05rem 0.9rem;
+    text-align: center;
+    color: #FFFFFF;
+    border-top: 3px solid transparent;
+    box-shadow: 0 8px 20px rgba(10, 31, 90, 0.16);
+    transition: all 0.2s ease;
+    margin-bottom: 0.45rem;
+}
+.onx-cat-card:hover {
+    border-top: 3px solid #F28A18;
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px rgba(10, 31, 90, 0.24);
+}
+.onx-cat-card-active {
+    border-top: 4px solid #F28A18 !important;
+    box-shadow: 0 0 0 2px #F28A18, 0 14px 28px rgba(10, 31, 90, 0.26);
+}
+.onx-cat-ring {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 0.8rem auto;
+    border-radius: 999px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 2px solid rgba(242, 138, 24, 0.55);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.onx-cat-ring img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 999px;
+}
+.onx-cat-title {
+    font-weight: 700;
+    font-size: 0.94rem;
+    color: #FFFFFF;
+    min-height: 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+}
+.onx-cat-arrow {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: #102A72;
+    font-weight: 800;
+    font-size: 1rem;
+    margin: 0.55rem auto 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Product Card Badges & Prices */
+.onx-off-badge {
+    display: inline-block;
+    background: #E11D48;
+    color: #FFFFFF;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.16rem 0.52rem;
+    border-radius: 999px;
+    margin-bottom: 0.35rem;
+}
+.onx-brand-mono {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #667085;
+}
+.onx-prod-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #182B49;
+    line-height: 1.3;
+    margin: 0.18rem 0 0.25rem 0;
+}
+.onx-price-mono {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: #102A72;
+}
+.onx-save-text {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #047857;
+}
+
+/* Cart Header & 4-Step Progress Stepper (onexpo.co.in/cart style) */
+.onx-breadcrumb {
+    font-size: 0.82rem;
+    color: #667085;
+    margin-bottom: 0.6rem;
+}
+.onx-cart-header {
+    background: #FFFFFF;
+    border: 1px solid #E6E9EF;
+    border-radius: 18px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 2px 10px rgba(16, 42, 114, 0.04);
+}
+.onx-cart-h1 {
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #0A2E63;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+.onx-count-pill {
+    background: #EEF4FF;
+    color: #123B82;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.22rem 0.7rem;
+    border-radius: 999px;
+}
+.onx-stepper {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.7rem;
+}
+.onx-step {
+    display: flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #667085;
+}
+.onx-step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: #EEF4FF;
+    color: #667085;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.onx-step-active {
+    color: #123B82;
+}
+.onx-step-active .onx-step-num {
+    background: #123B82;
+    color: #FFFFFF;
+}
+.onx-empty-cart {
+    background: #FFFFFF;
+    border: 1px solid #E6E9EF;
+    border-radius: 24px;
+    max-width: 560px;
+    margin: 1.5rem auto;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(10, 46, 99, 0.06);
+}
+.onx-empty-icon {
+    width: 78px;
+    height: 78px;
+    border-radius: 20px;
+    background: #EEF4FF;
+    color: #123B82;
+    font-size: 2rem;
+    margin: 0 auto 1rem auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Order Summary Card */
+.bc-summary-card {
+    background: #FFFFFF;
+    border: 1px solid #E6E9EF;
+    border-top: 4px solid #123B82;
+    border-radius: 18px;
+    padding: 1.25rem 1.35rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 8px 22px rgba(10, 46, 99, 0.06);
+}
+.bc-summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.38rem 0;
+    font-size: 0.92rem;
+    color: #24324A;
+}
+.bc-summary-total {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 0.7rem;
+    margin-top: 0.5rem;
+    border-top: 1px dashed #CBD5E1;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0A2E63;
+}
+
+/* Status Pills */
+.bc-pill {
+    display: inline-block;
+    padding: 0.2rem 0.62rem;
+    border-radius: 999px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.bc-pill-green { background: #DCFCE7; color: #047857; }
+.bc-pill-orange { background: #FFF1DF; color: #D96F08; }
+.bc-pill-blue { background: #EAF0FF; color: #102A72; }
+.bc-pill-red { background: #FFE4E6; color: #BE123C; }
+.bc-pill-gray { background: #F1F5F9; color: #475569; }
+
+/* KPI Metric Box */
+.bc-kpi {
+    background: #FFFFFF;
+    border: 1px solid #E6E9EF;
+    border-left: 4px solid #F28A18;
+    border-radius: 14px;
+    padding: 0.95rem 1.05rem;
+    margin-bottom: 0.75rem;
+    box-shadow: 0 2px 8px rgba(16, 42, 114, 0.04);
+}
+.bc-kpi-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #667085;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.bc-kpi-value {
+    font-size: 1.48rem;
+    font-weight: 800;
+    color: #102A72;
+    margin-top: 0.2rem;
+}
+
+/* Buttons & Tabs */
+.stButton > button {
+    border-radius: 10px;
+    font-weight: 600;
+    border: 1px solid #102A72;
+    color: #102A72;
+    background-color: #FFFFFF;
+    transition: all 0.16s ease;
+}
+.stButton > button:hover {
+    background-color: #EAF0FF;
+    border-color: #102A72;
+    color: #0A1F5A;
+}
+.stButton > button[kind="primary"] {
+    background: linear-gradient(90deg, #F28A18 0%, #D96F08 100%);
+    border: none;
+    color: #FFFFFF;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(242, 138, 24, 0.28);
+}
+.stButton > button[kind="primary"]:hover {
+    background: linear-gradient(90deg, #D96F08 0%, #B45309 100%);
+    color: #FFFFFF;
+}
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 0.45rem;
+    background: #FFFFFF;
+    padding: 0.4rem;
+    border-radius: 14px;
+    border: 1px solid #E6E9EF;
+}
+.stTabs [data-baseweb="tab"] {
+    border-radius: 9px;
+    padding: 0.48rem 0.95rem;
+    font-weight: 600;
+    color: #182B49;
+}
+
+/* Deep Royal Blue Footer */
+.bc-footer {
+    background: #0A2E63;
+    color: #DCE4F5;
+    padding: 2.1rem 1.85rem;
+    border-radius: 20px;
+    margin-top: 2.25rem;
+    font-size: 0.88rem;
+}
+.bc-footer h4 {
+    color: #FFFFFF;
+    margin-bottom: 0.55rem;
+    font-weight: 700;
+}
+.bc-footer strong {
+    color: #F28A18;
+}
+
+@media (max-width: 768px) {
+    .onx-hero {
+        padding: 1.5rem 1.2rem;
+    }
+    .onx-hero h1 {
+        font-size: 2rem;
+    }
+    .onx-cart-header {
+        padding: 1rem;
+    }
+}
