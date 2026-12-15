@@ -205,10 +205,13 @@ def test_home_category_view_button_persists_selection(test_db, monkeypatch):
 
     render_home_page()
     assert state["home_selected_cat_id"] == 1
-    assert state["home_quick_pills"] == "Cement"
+    assert state["_pending_home_pill"] == "Cement"
+    # home_quick_pills must NOT be mutated after st.pills runs in the same pass
+    assert state["home_quick_pills"] == "All Materials"
 
-    # Re-render with no button clicked -> selection must persist and NOT reset to None
+    # On rerun, pending pill syncs BEFORE st.pills runs and selection persists
     monkeypatch.setattr(st, "button", lambda *a, **kw: False)
     render_home_page()
     assert state["home_selected_cat_id"] == 1
     assert state["home_quick_pills"] == "Cement"
+    assert "_pending_home_pill" not in state

@@ -23,7 +23,7 @@ from utils.helpers import format_inr, render_stars
 
 def _select_home_category(cat_id: int | None, cat_name: str = "All Materials") -> None:
     st.session_state["home_selected_cat_id"] = cat_id
-    st.session_state["home_quick_pills"] = cat_name
+    st.session_state["_pending_home_pill"] = cat_name
 
 
 def _on_pill_change(cat_by_name: dict[str, int]) -> None:
@@ -126,7 +126,9 @@ def render_home_page() -> None:
             with f2:
                 pin_sel = st.text_input("PIN Code", placeholder="500072", max_chars=6, key="home_pin_sel")
 
-    # Quick Category Pill Strip (synchronized cleanly via on_change)
+    # Sync pending pill update BEFORE instantiating st.pills to avoid StreamlitWidgetAlreadyInstantiatedError
+    if "_pending_home_pill" in st.session_state:
+        st.session_state["home_quick_pills"] = st.session_state.pop("_pending_home_pill")
     pill_options = ["All Materials"] + [c["name"] for c in categories]
     if "home_quick_pills" not in st.session_state:
         st.session_state["home_quick_pills"] = cat_by_id[selected_cat_id]["name"] if selected_cat_id in cat_by_id else "All Materials"
