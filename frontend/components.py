@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import html
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -99,11 +100,20 @@ def render_top_navbar() -> None:
                     if st.button("Sign Up", key="nav_pub_reg", type="primary", use_container_width=True):
                         navigate_to("register")
             else:
-                unread = 0
-                try:
-                    unread = get_unread_count(user)
-                except Exception:
+                now_ts = time.monotonic()
+                cache_uid = st.session_state.get("_nav_unread_uid")
+                cache_ts = st.session_state.get("_nav_unread_ts", 0.0)
+                if cache_uid == user["user_id"] and (now_ts - cache_ts) < 20.0:
+                    unread = st.session_state.get("_nav_unread_val", 0)
+                else:
                     unread = 0
+                    try:
+                        unread = get_unread_count(user)
+                    except Exception:
+                        unread = 0
+                    st.session_state["_nav_unread_uid"] = user["user_id"]
+                    st.session_state["_nav_unread_val"] = unread
+                    st.session_state["_nav_unread_ts"] = now_ts
                 role_label = user["role"].replace("_", " ").title()
                 st.markdown(
                     f"<div style='padding:0.35rem 0.7rem;margin-bottom:0.35rem;background:#EEF4FF;border:1px solid #DBEAFE;border-radius:10px;font-size:0.82rem;color:#102A72;display:flex;justify-content:space-between;align-items:center;'>"

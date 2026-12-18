@@ -17,6 +17,11 @@ from utils.helpers import format_inr
 from utils.invoice_generator import generate_invoice_pdf
 
 
+@st.cache_data(ttl=30, show_spinner=False)
+def _cached_delivery_staff(supplier_id: int) -> list[dict]:
+    return list_available_delivery_staff(supplier_id)
+
+
 def render_supplier_orders(user: dict) -> None:
     st.markdown("## 🚚 Manage Customer Orders & Dispatch")
     orders = list_supplier_orders(user)
@@ -65,7 +70,11 @@ def render_supplier_orders(user: dict) -> None:
         with c3:
             st.markdown(f"### {format_inr(order['total_amount'])}")
             if invoice:
-                pdf_bytes = generate_invoice_pdf(invoice, order, items, payment)
+                pdf_key = f"_sup_pdf_cache_{order_id}_{order.get('updated_at')}_{order['order_status']}_{order['payment_status']}"
+                pdf_bytes = st.session_state.get(pdf_key)
+                if pdf_bytes is None:
+                    pdf_bytes = generate_invoice_pdf(invoice, order, items, payment)
+                    st.session_state[pdf_key] = pdf_bytes
                 st.download_button(
                     "📄 Download PDF Invoice",
                     data=pdf_bytes,
@@ -98,7 +107,7 @@ def render_supplier_orders(user: dict) -> None:
                         st.error(str(exc))
 
         with col_d:
-            staff_list = list_available_delivery_staff(user["supplier_id"])
+            staff_list = _cached_delivery_staff(user["supplier_id"])
             with st.form(f"so_assign_{order_id}"):
                 st.markdown("#### Assign Delivery Partner")
                 if not staff_list:

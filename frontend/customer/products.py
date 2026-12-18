@@ -13,6 +13,33 @@ from frontend.components import navigate_to, render_product_image
 from utils.helpers import format_inr, render_stars
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _cached_cp_categories() -> list[dict]:
+    return list_categories(active_only=True)
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def _cached_cp_suppliers() -> list[dict]:
+    return list_public_suppliers(verified_only=True)
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def _cached_cp_products(category_id, supplier_id, search, state, city, pincode, min_price, max_price, in_stock_only, delivery_only) -> list[dict]:
+    return list_public_products(
+        category_id=category_id,
+        supplier_id=supplier_id,
+        search=search,
+        state=state,
+        city=city,
+        pincode=pincode,
+        min_price=min_price,
+        max_price=max_price,
+        in_stock_only=in_stock_only,
+        delivery_only=delivery_only,
+        verified_only=True,
+    )
+
+
 def render_customer_products(user: dict) -> None:
     st.markdown(
         """
@@ -22,8 +49,8 @@ def render_customer_products(user: dict) -> None:
         unsafe_allow_html=True,
     )
 
-    categories = list_categories(active_only=True)
-    suppliers = list_public_suppliers(verified_only=True)
+    categories = _cached_cp_categories()
+    suppliers = _cached_cp_suppliers()
 
     cat_map = {"All Categories": None, **{c["name"]: c["category_id"] for c in categories}}
     sup_map = {"All Verified Suppliers": None, **{f"{s['business_name']} ({s['city']})": s["supplier_id"] for s in suppliers}}
@@ -60,7 +87,7 @@ def render_customer_products(user: dict) -> None:
             in_stock = st.checkbox("In Stock Only", value=True, key="cp_stock")
             del_only = st.checkbox("Delivery Only", value=False, key="cp_del")
 
-    products = list_public_products(
+    products = _cached_cp_products(
         category_id=cat_map[cat_lbl],
         supplier_id=sup_map[sup_lbl],
         search=search,
@@ -71,7 +98,6 @@ def render_customer_products(user: dict) -> None:
         max_price=max_p if max_p > 0 else None,
         in_stock_only=in_stock,
         delivery_only=del_only,
-        verified_only=True,
     )
 
     top_l, top_r = st.columns([3, 1])

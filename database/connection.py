@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -215,12 +216,14 @@ def get_connection():
 
     _ACTIVE_BACKEND_MODE = "mysql"
     try:
-        try:
-            if not conn.is_connected():
-                conn.reconnect(attempts=2, delay=0)
-                setattr(conn, "_bc_tz_set", False)
-        except Exception:
-            pass
+        last_used = getattr(conn, "_bc_last_used", 0.0)
+        if last_used and (time.monotonic() - last_used) > 90.0:
+            try:
+                if not conn.is_connected():
+                    conn.reconnect(attempts=2, delay=0)
+                    setattr(conn, "_bc_tz_set", False)
+            except Exception:
+                pass
         if not getattr(conn, "_bc_tz_set", False):
             cur = conn.cursor()
             try:
@@ -230,6 +233,7 @@ def get_connection():
             setattr(conn, "_bc_tz_set", True)
         yield conn
     finally:
+        setattr(conn, "_bc_last_used", time.monotonic())
         conn.close()
 
 

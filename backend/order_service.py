@@ -74,9 +74,16 @@ def create_order_atomic(
     try:
         cur_sup.execute(
             """
-            SELECT supplier_id, user_id, business_name, verification_status,
-                   base_delivery_charge, free_delivery_threshold, min_order_amount, delivery_available
-            FROM suppliers WHERE supplier_id = %s
+            SELECT s.supplier_id, s.user_id, s.business_name, s.verification_status,
+                   s.base_delivery_charge, s.free_delivery_threshold, s.min_order_amount, s.delivery_available,
+                   COALESCE((
+                       SELECT sp.commission_percent
+                       FROM subscriptions sub
+                       JOIN subscription_plans sp ON sp.plan_id = sub.plan_id
+                       WHERE sub.supplier_id = s.supplier_id AND sub.status = 'active'
+                       ORDER BY sub.subscription_id DESC LIMIT 1
+                   ), 3.00) AS commission_percent
+            FROM suppliers s WHERE s.supplier_id = %s
             """,
             (supplier_id,),
         )
@@ -122,7 +129,7 @@ def create_order_atomic(
         del_charge = Decimal(str(sup["base_delivery_charge"] or 0)).quantize(TWO_PLACES)
 
     total_amount = (taxable_total + del_charge).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
-    comm_pct = _get_supplier_commission_pct(conn, supplier_id)
+    comm_pct = Decimal(str(sup.get("commission_percent") or "3.00"))
     commission = ((subtotal - discount) * comm_pct / Decimal("100")).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
 
     order_number = generate_reference_code("ORD")
@@ -168,33 +175,37 @@ def create_order_atomic(
         )
         order_id = cur.lastrowid
 
-        for line in computed_lines:
-            cur.execute(
+        if computed_lines:
+            cur.executemany(
                 """
                 INSERT INTO order_items
                 (order_id, product_id, product_name, brand, grade, unit, quantity,
                  unit_price, discount_percent, gst_percent, line_subtotal, line_discount, line_gst, line_total)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                 """,
-                (
-                    order_id,
-                    line.get("product_id"),
-                    line["product_name"],
-                    line.get("brand"),
-                    line.get("grade"),
-                    line["unit"],
-                    str(line["quantity"]),
-                    str(line["unit_price"]),
-                    str(line["discount_percent"]),
-                    str(line["gst_percent"]),
-                    str(line["subtotal"]),
-                    str(line["discount"]),
-                    str(line["gst"]),
-                    str(line["total"]),
-                ),
+                [
+                    (
+                        order_id,
+                        line.get("product_id"),
+                        line["product_name"],
+                        line.get("brand"),
+                        line.get("grade"),
+                        line["unit"],
+                        str(line["quantity"]),
+                        str(line["unit_price"]),
+                        str(line["discount_percent"]),
+                        str(line["gst_percent"]),
+                        str(line["subtotal"]),
+                        str(line["discount"]),
+                        str(line["gst"]),
+                        str(line["total"]),
+                    )
+                    for line in computed_lines
+                ],
             )
-            if line.get("product_id"):
-                reserve_stock_tx(conn, int(line["product_id"]), line["quantity"], "order", order_id, customer_user_id)
+            for line in computed_lines:
+                if line.get("product_id"):
+                    reserve_stock_tx(conn, int(line["product_id"]), line["quantity"], "order", order_id, customer_user_id)
 
         cur.execute(
             """
@@ -243,23 +254,29 @@ def create_order_atomic(
             ),
         )
 
-        create_notification(
-            sup["user_id"],
-            "New Material Order Received",
-            f"Order {order_number} (₹{total_amount}) received. Please confirm and schedule dispatch.",
-            category="order",
-            reference_type="order",
-            reference_id=order_id,
-            conn=conn,
-        )
-        create_notification(
-            customer_user_id,
-            "Order Placed Successfully",
-            f"Your order {order_number} with {sup['business_name']} has been placed.",
-            category="order",
-            reference_type="order",
-            reference_id=order_id,
-            conn=conn,
+        cur.executemany(
+            """
+            INSERT INTO notifications (user_id, title, message, category, reference_type, reference_id, is_read)
+            VALUES (%s, %s, %s, %s, %s, %s, 0)
+            """,
+            [
+                (
+                    sup["user_id"],
+                    "New Material Order Received",
+                    f"Order {order_number} (₹{total_amount}) received. Please confirm and schedule dispatch.",
+                    "order",
+                    "order",
+                    order_id,
+                ),
+                (
+                    customer_user_id,
+                    "Order Placed Successfully",
+                    f"Your order {order_number} with {sup['business_name']} has been placed.",
+                    "order",
+                    "order",
+                    order_id,
+                ),
+            ],
         )
         return order_id
     finally:
@@ -283,45 +300,53 @@ def place_orders_from_cart(
     idempotency_key: Optional[str] = None,
 ) -> List[int]:
     require_role(user, {"customer"})
-    addr = fetch_one("SELECT * FROM addresses WHERE address_id = %s", (site_address_id,))
-    if not addr:
-        raise ValueError("Selected construction site address not found.")
-    check_ownership(addr["user_id"], user["user_id"], "Unauthorized site address.")
-
-    cart = fetch_one("SELECT * FROM carts WHERE customer_id = %s", (user["customer_id"],))
-    if not cart:
-        raise ValueError("Your cart is empty.")
-
-    cart_items = fetch_all(
-        """
-        SELECT ci.quantity, p.product_id, p.supplier_id, p.name AS product_name,
-               p.brand, p.grade, p.unit, p.unit_price, p.gst_percent,
-               p.min_order_qty, p.bulk_min_qty, p.bulk_discount_percent
-        FROM cart_items ci
-        JOIN products p ON p.product_id = ci.product_id
-        WHERE ci.cart_id = %s AND p.is_active = 1
-        """,
-        (cart["cart_id"],),
-    )
-    if not cart_items:
-        raise ValueError("Your cart has no active items.")
-
-    grouped: dict[int, list] = {}
-    for row in cart_items:
-        grouped.setdefault(int(row["supplier_id"]), []).append(row)
-
-    site_details = {
-        "recipient_name": addr["recipient_name"],
-        "contact_phone": addr["contact_phone"],
-        "address": f"{addr['address_line1']}" + (f", {addr['address_line2']}" if addr.get("address_line2") else ""),
-        "area": addr["area"],
-        "city": addr["city"],
-        "state": addr["state"],
-        "pincode": addr["pincode"],
-    }
 
     order_ids: List[int] = []
     with db_transaction() as conn:
+        cur = conn.cursor(dictionary=True)
+        try:
+            cur.execute("SELECT * FROM addresses WHERE address_id = %s", (site_address_id,))
+            addr = cur.fetchone()
+            if not addr:
+                raise ValueError("Selected construction site address not found.")
+            check_ownership(addr["user_id"], user["user_id"], "Unauthorized site address.")
+
+            cur.execute("SELECT * FROM carts WHERE customer_id = %s", (user["customer_id"],))
+            cart = cur.fetchone()
+            if not cart:
+                raise ValueError("Your cart is empty.")
+
+            cur.execute(
+                """
+                SELECT ci.quantity, p.product_id, p.supplier_id, p.name AS product_name,
+                       p.brand, p.grade, p.unit, p.unit_price, p.gst_percent,
+                       p.min_order_qty, p.bulk_min_qty, p.bulk_discount_percent
+                FROM cart_items ci
+                JOIN products p ON p.product_id = ci.product_id
+                WHERE ci.cart_id = %s AND p.is_active = 1
+                """,
+                (cart["cart_id"],),
+            )
+            cart_items = cur.fetchall()
+            if not cart_items:
+                raise ValueError("Your cart has no active items.")
+        finally:
+            cur.close()
+
+        grouped: dict[int, list] = {}
+        for row in cart_items:
+            grouped.setdefault(int(row["supplier_id"]), []).append(row)
+
+        site_details = {
+            "recipient_name": addr["recipient_name"],
+            "contact_phone": addr["contact_phone"],
+            "address": f"{addr['address_line1']}" + (f", {addr['address_line2']}" if addr.get("address_line2") else ""),
+            "area": addr["area"],
+            "city": addr["city"],
+            "state": addr["state"],
+            "pincode": addr["pincode"],
+        }
+
         for sid, s_items in grouped.items():
             sub_idem = f"{idempotency_key}-{sid}" if idempotency_key else None
             oid = create_order_atomic(
@@ -340,11 +365,11 @@ def place_orders_from_cart(
             )
             order_ids.append(oid)
 
-        cur = conn.cursor()
+        cur_del = conn.cursor()
         try:
-            cur.execute("DELETE FROM cart_items WHERE cart_id = %s", (cart["cart_id"],))
+            cur_del.execute("DELETE FROM cart_items WHERE cart_id = %s", (cart["cart_id"],))
         finally:
-            cur.close()
+            cur_del.close()
 
     return order_ids
 
@@ -550,37 +575,40 @@ def supplier_update_order_status(user: dict, order_id: int, new_status: str, rem
 
 def supplier_assign_delivery(user: dict, order_id: int, delivery_staff_id: int, dispatch_notes: str = "") -> None:
     require_role(user, {"supplier"})
-    order = fetch_one(
-        """
-        SELECT o.*, c.user_id AS customer_user_id
-        FROM orders o JOIN customers c ON c.customer_id = o.customer_id
-        WHERE o.order_id = %s
-        """,
-        (order_id,),
-    )
-    if not order:
-        raise ValueError("Order not found.")
-    check_ownership(order["supplier_id"], user["supplier_id"], "Unauthorized order access.")
-    if order["order_status"] == "cancelled":
-        raise ValueError("Cannot assign delivery to a cancelled order.")
-
-    staff = fetch_one(
-        """
-        SELECT ds.delivery_staff_id, ds.user_id, u.full_name, ds.vehicle_number
-        FROM delivery_staff ds JOIN users u ON u.user_id = ds.user_id
-        WHERE ds.delivery_staff_id = %s AND u.is_active = 1
-        """,
-        (delivery_staff_id,),
-    )
-    if not staff:
-        raise ValueError("Selected delivery staff member is unavailable.")
 
     with db_transaction() as conn:
         cur = conn.cursor(dictionary=True)
         try:
-            cur.execute("SELECT delivery_id FROM deliveries WHERE order_id = %s", (order_id,))
-            existing = cur.fetchone()
-            if existing:
+            cur.execute(
+                """
+                SELECT o.*, c.user_id AS customer_user_id, d.delivery_id AS existing_delivery_id
+                FROM orders o
+                JOIN customers c ON c.customer_id = o.customer_id
+                LEFT JOIN deliveries d ON d.order_id = o.order_id
+                WHERE o.order_id = %s
+                """,
+                (order_id,),
+            )
+            order = cur.fetchone()
+            if not order:
+                raise ValueError("Order not found.")
+            check_ownership(order["supplier_id"], user["supplier_id"], "Unauthorized order access.")
+            if order["order_status"] == "cancelled":
+                raise ValueError("Cannot assign delivery to a cancelled order.")
+
+            cur.execute(
+                """
+                SELECT ds.delivery_staff_id, ds.user_id, u.full_name, ds.vehicle_number
+                FROM delivery_staff ds JOIN users u ON u.user_id = ds.user_id
+                WHERE ds.delivery_staff_id = %s AND u.is_active = 1
+                """,
+                (delivery_staff_id,),
+            )
+            staff = cur.fetchone()
+            if not staff:
+                raise ValueError("Selected delivery staff member is unavailable.")
+
+            if order.get("existing_delivery_id"):
                 cur.execute(
                     """
                     UPDATE deliveries
@@ -613,23 +641,25 @@ def supplier_assign_delivery(user: dict, order_id: int, delivery_staff_id: int, 
                 """,
                 (order_id, f"Assigned to {staff['full_name']} ({staff['vehicle_number']}).", user["user_id"]),
             )
-            create_notification(
-                staff["user_id"],
-                "New Delivery Assigned",
-                f"Order {order['order_number']} in {order['site_city']} has been assigned to you.",
-                category="delivery",
-                reference_type="order",
-                reference_id=order_id,
-                conn=conn,
-            )
-            create_notification(
-                order["customer_user_id"],
-                "Delivery Partner Assigned",
-                f"{staff['full_name']} ({staff['vehicle_number']}) assigned for {order['order_number']}.",
-                category="delivery",
-                reference_type="order",
-                reference_id=order_id,
-                conn=conn,
+            cur.executemany(
+                """
+                INSERT INTO notifications (user_id, title, message, category, reference_type, reference_id, is_read)
+                VALUES (%s, %s, %s, 'delivery', 'order', %s, 0)
+                """,
+                [
+                    (
+                        staff["user_id"],
+                        "New Delivery Assigned",
+                        f"Order {order['order_number']} in {order['site_city']} has been assigned to you.",
+                        order_id,
+                    ),
+                    (
+                        order["customer_user_id"],
+                        "Delivery Partner Assigned",
+                        f"{staff['full_name']} ({staff['vehicle_number']}) assigned for {order['order_number']}.",
+                        order_id,
+                    ),
+                ],
             )
         finally:
             cur.close()

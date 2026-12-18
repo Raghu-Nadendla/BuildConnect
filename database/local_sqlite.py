@@ -601,6 +601,10 @@ class SQLiteCursorWrapper:
         adapted = adapt_mysql_to_sqlite(sql)
         return self._cur.execute(adapted, tuple(params) if params else ())
 
+    def executemany(self, sql: str, seq_of_params):
+        adapted = adapt_mysql_to_sqlite(sql)
+        return self._cur.executemany(adapted, [tuple(p) for p in seq_of_params])
+
     def fetchone(self):
         row = self._cur.fetchone()
         if row is None:

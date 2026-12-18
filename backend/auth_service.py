@@ -8,7 +8,7 @@ from datetime import timedelta
 from email.message import EmailMessage
 from typing import Optional
 
-from database.connection import db_transaction, execute, fetch_one, get_app_setting
+from database.connection import db_transaction, execute, fetch_one, get_app_setting, get_connection
 from utils.helpers import now_ist
 from utils.security import generate_secure_token, hash_password, hash_token, require_role, verify_password
 from utils.validators import (
@@ -264,7 +264,7 @@ def _record_login_attempt(identifier: str, succeeded: bool) -> None:
 
 
 def login_user(identifier: str, password: str) -> dict:
-    """Authenticate user by email or mobile with persistent rate limiting."""
+    """Authenticate user by email or mobile with persistent rate limiting (single connection)."""
     raw_id = (identifier or "").strip().lower()
     if not raw_id or not password:
         raise ValueError("Please enter both email/mobile and password.")
@@ -280,30 +280,60 @@ def login_user(identifier: str, password: str) -> dict:
             normalized_mobile = digits
 
     rate_key = normalized_mobile if "@" not in raw_id else raw_id
-    if _is_rate_limited(rate_key):
-        _, lockout_minutes = _get_security_settings()
-        raise PermissionError(
-            f"Too many failed login attempts. Please wait {lockout_minutes} minutes before trying again."
-        )
+    max_attempts, lockout_minutes = _get_security_settings()
+    now_str = now_ist().replace(tzinfo=None).strftime("%Y-%m-%d %H:%M:%S")
+    cutoff_str = (now_ist().replace(tzinfo=None) - timedelta(minutes=lockout_minutes)).strftime("%Y-%m-%d %H:%M:%S")
 
-    user = fetch_one(
-        """
-        SELECT user_id, full_name, email, mobile, password_hash, role, is_active, email_verified
-        FROM users
-        WHERE LOWER(email) = %s OR mobile = %s
-        LIMIT 1
-        """,
-        (raw_id, normalized_mobile),
-    )
-    if not user or not verify_password(password, user["password_hash"]):
-        _record_login_attempt(rate_key, False)
-        raise ValueError("Invalid email/mobile or password.")
+    with get_connection() as conn:
+        cur = conn.cursor(dictionary=True)
+        try:
+            cur.execute(
+                """
+                SELECT COUNT(*) AS fail_count
+                FROM login_attempts
+                WHERE identifier = %s AND succeeded = 0 AND attempted_at >= %s
+                """,
+                (rate_key, cutoff_str),
+            )
+            rl_row = cur.fetchone()
+            if rl_row and int(rl_row["fail_count"]) >= max_attempts:
+                raise PermissionError(
+                    f"Too many failed login attempts. Please wait {lockout_minutes} minutes before trying again."
+                )
 
-    if not user["is_active"]:
-        raise PermissionError("Your account has been deactivated. Contact BuildConnect support.")
+            cur.execute(
+                """
+                SELECT u.user_id, u.full_name, u.email, u.mobile, u.password_hash, u.role, u.is_active,
+                       c.customer_id,
+                       s.supplier_id, s.business_name, s.verification_status,
+                       ds.delivery_staff_id, ds.supplier_id AS ds_supplier_id
+                FROM users u
+                LEFT JOIN customers c ON c.user_id = u.user_id
+                LEFT JOIN suppliers s ON s.user_id = u.user_id
+                LEFT JOIN delivery_staff ds ON ds.user_id = u.user_id
+                WHERE LOWER(u.email) = %s OR u.mobile = %s
+                LIMIT 1
+                """,
+                (raw_id, normalized_mobile),
+            )
+            user = cur.fetchone()
+            if not user or not verify_password(password, user["password_hash"]):
+                cur.execute(
+                    "INSERT INTO login_attempts (identifier, succeeded, attempted_at) VALUES (%s, 0, %s)",
+                    (rate_key, now_str),
+                )
+                if not getattr(conn, "autocommit", False):
+                    conn.commit()
+                raise ValueError("Invalid email/mobile or password.")
 
-    _record_login_attempt(rate_key, True)
-    execute("UPDATE users SET last_login_at = NOW() WHERE user_id = %s", (user["user_id"],))
+            if not user["is_active"]:
+                raise PermissionError("Your account has been deactivated. Contact BuildConnect support.")
+
+            cur.execute("UPDATE users SET last_login_at = NOW() WHERE user_id = %s", (user["user_id"],))
+            if not getattr(conn, "autocommit", False):
+                conn.commit()
+        finally:
+            cur.close()
 
     session_user = {
         "user_id": int(user["user_id"]),
@@ -315,23 +345,14 @@ def login_user(identifier: str, password: str) -> dict:
     }
 
     if user["role"] == "customer":
-        prof = fetch_one("SELECT customer_id FROM customers WHERE user_id = %s", (user["user_id"],))
-        session_user["customer_id"] = int(prof["customer_id"]) if prof else None
+        session_user["customer_id"] = int(user["customer_id"]) if user.get("customer_id") else None
     elif user["role"] == "supplier":
-        prof = fetch_one(
-            "SELECT supplier_id, business_name, verification_status FROM suppliers WHERE user_id = %s",
-            (user["user_id"],),
-        )
-        session_user["supplier_id"] = int(prof["supplier_id"]) if prof else None
-        session_user["business_name"] = prof["business_name"] if prof else ""
-        session_user["verification_status"] = prof["verification_status"] if prof else "pending"
+        session_user["supplier_id"] = int(user["supplier_id"]) if user.get("supplier_id") else None
+        session_user["business_name"] = user.get("business_name") or ""
+        session_user["verification_status"] = user.get("verification_status") or "pending"
     elif user["role"] == "delivery_staff":
-        prof = fetch_one(
-            "SELECT delivery_staff_id, supplier_id FROM delivery_staff WHERE user_id = %s",
-            (user["user_id"],),
-        )
-        session_user["delivery_staff_id"] = int(prof["delivery_staff_id"]) if prof else None
-        session_user["supplier_id"] = int(prof["supplier_id"]) if prof and prof["supplier_id"] else None
+        session_user["delivery_staff_id"] = int(user["delivery_staff_id"]) if user.get("delivery_staff_id") else None
+        session_user["supplier_id"] = int(user["ds_supplier_id"]) if user.get("ds_supplier_id") else None
 
     return session_user
 

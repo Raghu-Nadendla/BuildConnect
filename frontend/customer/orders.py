@@ -67,7 +67,11 @@ def render_customer_orders(user: dict) -> None:
                     f"Delivery: {format_inr(order['delivery_charge'])}"
                 )
                 if invoice:
-                    pdf_bytes = generate_invoice_pdf(invoice, order, items, payment)
+                    pdf_key = f"_pdf_cache_{order_id}_{order.get('updated_at')}_{order['order_status']}_{order['payment_status']}"
+                    pdf_bytes = st.session_state.get(pdf_key)
+                    if pdf_bytes is None:
+                        pdf_bytes = generate_invoice_pdf(invoice, order, items, payment)
+                        st.session_state[pdf_key] = pdf_bytes
                     st.download_button(
                         "📄 Download PDF Invoice",
                         data=pdf_bytes,
